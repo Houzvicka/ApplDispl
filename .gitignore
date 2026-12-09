@@ -1,0 +1,13 @@
+# Build output
+bin/
+obj/
+publish/
+TestResults/
+*.trx
+.vs/
+*.user
+
+# Third-party binaries and decompiled output from the recovered Brightness Controller installers.
+# Kept locally for research only. We do not have a licence to redistribute them.
+/recovered/
+/decompiled/
