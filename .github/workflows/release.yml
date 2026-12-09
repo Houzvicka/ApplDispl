@@ -1,6 +1,7 @@
 name: Release
 
-# Publishes a GitHub release when a version tag such as v0.1.0 is pushed.
+# Publishes a GitHub release with downloadable exes when a version tag such as v0.1.0 is pushed:
+#   git tag v0.1.0 && git push origin v0.1.0
 on:
   push:
     tags: ["v*"]
@@ -9,9 +10,12 @@ permissions:
   contents: write   # needed to create the release and attach files
 
 jobs:
-  release:
-    name: Build and publish release
+  build:
+    name: Build ${{ matrix.rid }}
     runs-on: windows-latest
+    strategy:
+      matrix:
+        rid: [win-x64, win-arm64]
     steps:
       - uses: actions/checkout@v4
 
@@ -19,24 +23,50 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Test before releasing
+      - name: Test
         run: dotnet test ApplDispl.sln -c Release
 
-      - name: Publish CLI (x64 and arm64, self-contained single file)
+      - name: Publish single-file exe
         shell: pwsh
         run: |
           $version = "${{ github.ref_name }}".TrimStart("v")
-          foreach ($rid in "win-x64", "win-arm64") {
-            dotnet publish src/ApplDispl.Cli/ApplDispl.Cli.csproj -c Release -r $rid `
-              --self-contained true -p:PublishSingleFile=true -p:Version=$version `
-              -o "publish/$rid"
-            Compress-Archive -Path "publish/$rid/*" -DestinationPath "appldispl-$version-$rid.zip"
-          }
+          dotnet publish src/ApplDispl.Cli/ApplDispl.Cli.csproj -c Release -r ${{ matrix.rid }} `
+            --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true `
+            -p:DebugType=None -p:Version=$version -o publish
+          # Name the exe after its architecture so both can sit side by side on the release page.
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item publish/appldispl.exe "dist/appldispl-${{ matrix.rid }}.exe"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.rid }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+
+      - name: Create checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/*.exe | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)"
+          } | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
 
       - name: Create GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "${{ github.ref_name }}" appldispl-*.zip `
+          gh release create "${{ github.ref_name }}" dist/* `
             --title "ApplDispl ${{ github.ref_name }}" --generate-notes

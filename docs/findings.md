@@ -55,7 +55,8 @@ understood**. A possible explanation is that the Windows HID class driver treats
 (power or idle handling) and the display's audio function, which shares the same USB device, is affected. We have
 not shown that. Re-plugging the cable after changing the power setting was not tested.
 
-`appldispl hold` (and the earlier `HidKeepAlive` prototype) implement the workaround.
+`appldispl hold` implements the workaround and was confirmed on this display: with the prototype stopped and
+`hold` running, the audio stayed clean. The earlier `HidKeepAlive` prototype behaved the same way.
 
 ## Reported by other projects, not verified here
 

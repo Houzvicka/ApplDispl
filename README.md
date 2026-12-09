@@ -37,7 +37,17 @@ or 32 bit) is not hard-coded. The 24" LED Cinema Display uses an 8-bit value (0 
 reportedly uses 32 bits (400 to 60000).
 
 `hold` works around a real problem: on the 24" LED Cinema Display the display's USB speakers stutter unless some
-program has the display's HID interface open. See [docs/findings.md](docs/findings.md) for what we tested.
+program has the display's HID interface open. Confirmed on that display. See [docs/findings.md](docs/findings.md)
+for what we tested.
+
+## Download
+
+* **Releases:** versioned, ready-to-run `appldispl-win-x64.exe` and `appldispl-win-arm64.exe` (self-contained, no .NET
+  install needed) with SHA-256 checksums, on the [Releases page](../../releases).
+* **Latest build:** every push to `main` also uploads the exes as an artifact of the
+  [CI run](../../actions/workflows/ci.yml) (open a run, scroll to *Artifacts*; kept for 30 days).
+
+The exes are not code-signed yet, so Windows SmartScreen may warn on first run.
 
 ## Building
 
